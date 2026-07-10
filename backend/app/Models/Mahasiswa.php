@@ -32,6 +32,7 @@ class Mahasiswa extends Model
         'instagram',
         'divisi',
         'tipe',
+        'peran',
         'rekomendasi',
         'tgl_mulai',
         'tgl_selesai',

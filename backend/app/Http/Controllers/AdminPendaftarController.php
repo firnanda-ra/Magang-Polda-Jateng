@@ -18,7 +18,16 @@ class AdminPendaftarController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Mahasiswa::with(['user', 'anggota'])->orderBy('created_at', 'desc');
+        $query = Mahasiswa::with(['user', 'anggota'])
+            ->where(function ($q) {
+                // 🔥 Baris dengan peran='anggota' itu bukan pendaftar beneran --
+                // itu dibuat OTOMATIS pas ketua kelompoknya di-"Terima", cuma
+                // biar tiap anggota punya profil/absensi sendiri. Mereka gak
+                // pernah ngisi form pendaftaran sendiri, jadi gak seharusnya
+                // muncul di tabel "Data Pendaftar Baru" (bikin keliatan dobel).
+                $q->whereNull('peran')->orWhere('peran', '!=', 'anggota');
+            })
+            ->orderBy('created_at', 'desc');
 
         // 🔥 Filter tanggal — tombol "Pilih Tgl" di frontend kirim start_date/end_date
         // tapi sebelumnya gak pernah dibaca di sini, jadi gak ngefek sama sekali.
@@ -247,6 +256,7 @@ class AdminPendaftarController extends Controller
                             'tgl_mulai'   => $mahasiswa->tgl_mulai,
                             'tgl_selesai' => $mahasiswa->tgl_selesai,
                             'tipe'        => 'kelompok',
+                            'peran'       => 'anggota',
                             'status'      => 'diterima',
                             // 🔥 anggota belum pernah lewat proses scan wajah pas
                             // pendaftaran (yang isi form cuma ketua), jadi mereka

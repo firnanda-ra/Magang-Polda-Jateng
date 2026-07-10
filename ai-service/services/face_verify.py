@@ -1,30 +1,15 @@
 from deepface import DeepFace
-import pickle
 import os
-
-from utils.similarity import cosine_similarity
+import glob
+import cv2
+import uuid
 
 MODEL_NAME = "Facenet"
 DETECTOR_BACKEND = "mtcnn"
-# 🔥 Sebelumnya gak diset sama sekali -> DeepFace pakai default "opencv",
-# yaitu detector wajah paling dasar (berbasis Haar Cascade), gampang
-# ke-distraksi sama sudut/pencahayaan yang beda dikit dari pas registrasi,
-# jadi crop wajahnya kurang presisi -> embedding-nya juga kurang akurat
-# buat bedain orang. "mtcnn" jauh lebih presisi ngenalin bagian wajah,
-# walau prosesnya sedikit lebih lambat. WAJIB pakai detector yang SAMA
-# antara register_face.py dan verify_face.py ini, biar hasil embeddingnya
-# konsisten buat dibandingkan.
-THRESHOLD = 0.75
-# 🔥 Sebelumnya 0.65 masih kebobolan (wajah orang lain masih ke-anggap
-# cocok). Dinaikkan lagi ke 0.75 -- makin tinggi angkanya, makin ketat
-# sistemnya, tapi konsekuensinya wajah SENDIRI juga jadi lebih gampang
-# ketolak kalau beda pencahayaan/sudut/kacamata dibanding pas registrasi.
-# Kalau masih ketembus lagi di angka ini, penyebabnya kemungkinan besar
-# BUKAN cuma soal angka threshold, tapi kualitas deteksi wajahnya sendiri
-# (detector default DeepFace/"opencv" itu termasuk yang paling dasar/kurang
-# presisi dibanding "retinaface"/"mtcnn"). Solusi jangka panjang: ganti
-# detector_backend jadi lebih akurat -- perlu install package tambahan.
-EMBEDDING_PATH = "storage/embeddings"
+FACE_STORAGE_PATH = "storage/faces"
+TEMP_PATH = "storage/temp"
+
+os.makedirs(TEMP_PATH, exist_ok=True)
 
 
 class NoFaceDetectedError(Exception):
@@ -34,52 +19,62 @@ class NoFaceDetectedError(Exception):
 
 def verify_face(user_id, image):
     """
-    image: frame OpenCV (numpy array, BGR) hasil decode base64 dari kamera.
-    DeepFace.represent bisa menerima numpy array langsung, jadi tidak perlu
-    ditulis ke file temp seperti di face_register.
+    🔥 DIROMBAK jadi lebih simpel: sekarang pakai DeepFace.verify() langsung
+    buat bandingin foto absen vs foto-foto yang tersimpan pas registrasi.
+    verify() itu fungsi RESMI dari DeepFace yang emang didesain khusus
+    buat "apakah 2 foto ini orang yang sama" -- dia yang urus sendiri
+    hitungan jarak & threshold yang cocok buat model "Facenet" ini,
+    jadi saya gak perlu nebak-nebak angka threshold sendiri lagi.
+
+    Kalau ada beberapa foto tersimpan (dari beberapa kali registrasi),
+    absen dianggap COCOK kalau cocok sama SALAH SATU foto itu.
     """
 
-    path = f"{EMBEDDING_PATH}/{user_id}.pkl"
+    user_folder = f"{FACE_STORAGE_PATH}/{user_id}"
+    stored_photos = glob.glob(f"{user_folder}/*.jpg")
 
-    if not os.path.exists(path):
-
+    if not stored_photos:
         return {"verified": False, "reason": "not_registered", "similarity": 0}
 
-    with open(path, "rb") as f:
-        embeddings = pickle.load(f)
+    temp_file = f"{TEMP_PATH}/{uuid.uuid4()}.jpg"
+    cv2.imwrite(temp_file, image)
 
-    if not embeddings:
-        return {"verified": False, "reason": "not_registered", "similarity": 0}
+    wajah_terdeteksi_sekali = False
 
     try:
-        new_embedding = DeepFace.represent(
-            img_path=image,
-            model_name=MODEL_NAME,
-            detector_backend=DETECTOR_BACKEND,
-            enforce_detection=True
-        )[0]["embedding"]
+        for foto in stored_photos:
+            try:
+                result = DeepFace.verify(
+                    img1_path=temp_file,
+                    img2_path=foto,
+                    model_name=MODEL_NAME,
+                    detector_backend=DETECTOR_BACKEND,
+                    enforce_detection=True
+                )
 
-    except ValueError:
-        # deepface melempar ValueError kalau wajah tidak terdeteksi di frame absen
-        raise NoFaceDetectedError("Wajah tidak terdeteksi pada gambar absen.")
+                wajah_terdeteksi_sekali = True
 
-    best_score = 0
+                if result["verified"]:
+                    # distance makin kecil = makin mirip. Diubah jadi
+                    # "similarity" (0-1, makin besar makin mirip) biar
+                    # konsisten sama format response yang lama.
+                    similarity = max(0, 1 - result["distance"])
 
-    for emb in embeddings:
+                    return {
+                        "verified": True,
+                        "similarity": round(similarity, 4)
+                    }
 
-        score = cosine_similarity(emb, new_embedding)
+            except ValueError:
+                # wajah gak kedeteksi di salah satu foto tersimpan --
+                # lanjut coba dibandingkan ke foto lain, jangan langsung nyerah
+                continue
 
-        if score > best_score:
-            best_score = score
+        if not wajah_terdeteksi_sekali:
+            raise NoFaceDetectedError("Wajah tidak terdeteksi pada gambar absen.")
 
-    if best_score > THRESHOLD:
+        return {"verified": False, "similarity": 0}
 
-        return {
-            "verified": True,
-            "similarity": float(best_score)
-        }
-
-    return {
-        "verified": False,
-        "similarity": float(best_score)
-    }
+    finally:
+        if os.path.exists(temp_file):
+            os.remove(temp_file)

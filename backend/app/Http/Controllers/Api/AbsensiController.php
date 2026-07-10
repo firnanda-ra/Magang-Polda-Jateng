@@ -12,6 +12,14 @@ use App\Models\Mahasiswa;
 
 class AbsensiController extends Controller
 {
+    // 🔥 Batas jam absen -- SILAKAN DIUBAH sesuai jam kerja/magang yang
+    // sebenarnya berlaku di Polda Jateng. Sebelumnya gak ada batasan jam
+    // sama sekali, jadi bisa absen jam berapa aja (termasuk tengah malam).
+    private const JAM_MASUK_MULAI   = '06:00:00';
+    private const JAM_MASUK_SELESAI = '10:00:00';
+    private const JAM_PULANG_MULAI  = '15:00:00';
+    private const JAM_PULANG_SELESAI= '20:00:00';
+
     /**
      * 🔥 PROTEKSI STATUS MAGANG
      * Hanya mahasiswa dengan status 'diterima' yang boleh akses fitur magang
@@ -78,6 +86,16 @@ class AbsensiController extends Controller
 
             if (!$absenHariIni) {
 
+                // 🔥 Cek dulu apakah sekarang masih dalam jam absen masuk
+                if ($sekarang < self::JAM_MASUK_MULAI || $sekarang > self::JAM_MASUK_SELESAI) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Absen masuk hanya bisa dilakukan pukul '
+                            . substr(self::JAM_MASUK_MULAI, 0, 5) . ' - '
+                            . substr(self::JAM_MASUK_SELESAI, 0, 5) . ' WIB.'
+                    ], 400);
+                }
+
                 // ✅ ABSEN MASUK
                 DB::table('absensi')->insert([
                     'user_id' => $user->id,
@@ -91,6 +109,16 @@ class AbsensiController extends Controller
                 $pesan = "Absen Masuk Berhasil pada $sekarang";
 
             } else if ($absenHariIni && null === $absenHariIni->jam_pulang) {
+
+                // 🔥 Cek dulu apakah sekarang masih dalam jam absen pulang
+                if ($sekarang < self::JAM_PULANG_MULAI || $sekarang > self::JAM_PULANG_SELESAI) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Absen pulang hanya bisa dilakukan pukul '
+                            . substr(self::JAM_PULANG_MULAI, 0, 5) . ' - '
+                            . substr(self::JAM_PULANG_SELESAI, 0, 5) . ' WIB.'
+                    ], 400);
+                }
 
                 // ✅ ABSEN PULANG
                 DB::table('absensi')

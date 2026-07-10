@@ -24,6 +24,7 @@ interface MahasiswaDetail {
   surat_pengantar: string | null;
   proposal_magang: string | null;
   status: string;
+  wajah_terdaftar?: boolean;
   user: { name: string; email: string };
 }
 
@@ -34,6 +35,7 @@ const DetailMahasiswa = () => {
   const [mahasiswa, setMahasiswa] = useState<MahasiswaDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const [form, setForm] = useState({
     nama: "",
@@ -94,6 +96,33 @@ const DetailMahasiswa = () => {
       `http://127.0.0.1:8000/api/admin/mahasiswa/${id}/download/${jenis}`,
       "_blank"
     );
+  };
+
+  // 🔥 Tombol ini sebelumnya gak ada -- padahal backend & ai-service-nya
+  // udah siap sedia dari awal (endpoint POST .../reset-wajah). Dipakai
+  // kalau ada peserta yang minta daftar ulang wajahnya (misal foto lama
+  // blur/gak jelas). Ini hapus foto lama & tandai wajah_terdaftar=false,
+  // jadi peserta bakal diarahkan ke halaman "Daftarkan Wajah" lagi pas
+  // login berikutnya.
+  const handleResetWajah = async () => {
+    if (!confirm(`Reset wajah ${mahasiswa?.nama}? Peserta ini harus daftar ulang wajahnya sebelum bisa absen lagi.`)) {
+      return;
+    }
+
+    setResetting(true);
+    try {
+      const res = await axios.post(
+        `http://127.0.0.1:8000/api/admin/mahasiswa/${id}/reset-wajah`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      toast.success(res.data.message || "Wajah berhasil direset");
+      setMahasiswa((prev) => (prev ? { ...prev, wajah_terdaftar: false } : prev));
+    } catch {
+      toast.error("Gagal mereset wajah");
+    } finally {
+      setResetting(false);
+    }
   };
 
   if (loading) return <p className="p-6">Memuat data...</p>;
@@ -171,6 +200,36 @@ const DetailMahasiswa = () => {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Verifikasi Wajah */}
+          <div className="mt-8 space-y-2">
+            <h3 className="text-sm font-semibold">Verifikasi Wajah</h3>
+            <div className="flex items-center gap-3 p-4 border rounded-lg bg-gray-50">
+              <span
+                className={`px-2 py-1 rounded-full text-xs font-medium ${
+                  mahasiswa.wajah_terdaftar
+                    ? "bg-green-100 text-green-700"
+                    : "bg-yellow-100 text-yellow-700"
+                }`}
+              >
+                {mahasiswa.wajah_terdaftar ? "Sudah Terdaftar" : "Belum Terdaftar"}
+              </span>
+              <p className="flex-1 text-xs text-muted-foreground">
+                Kalau peserta minta daftar ulang wajahnya (misal foto lama blur),
+                reset dulu di sini. Foto lama otomatis dihapus, dan peserta akan
+                diarahkan ke halaman "Daftarkan Wajah" lagi saat login berikutnya.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-red-600 border-red-200 hover:bg-red-50"
+                onClick={handleResetWajah}
+                disabled={resetting}
+              >
+                {resetting ? "Mereset..." : "Reset Wajah"}
+              </Button>
             </div>
           </div>
 

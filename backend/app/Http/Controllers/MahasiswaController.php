@@ -134,6 +134,7 @@ public function registerPeserta(Request $request)
                 'tgl_mulai'=>$request->tgl_mulai,
                 'tgl_selesai'=>$request->tgl_selesai,
                 'tipe'=>$request->tipe,
+                'peran'=>$request->tipe === 'kelompok' ? 'ketua' : null,
                 'status'=>'pending',
                 'berkas_cv'=>$cvPath,
                 'surat_pengantar'=>$suratPath,
