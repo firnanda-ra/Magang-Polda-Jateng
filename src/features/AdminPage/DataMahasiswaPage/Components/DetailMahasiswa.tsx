@@ -203,36 +203,6 @@ const DetailMahasiswa = () => {
             </div>
           </div>
 
-          {/* Verifikasi Wajah */}
-          <div className="mt-8 space-y-2">
-            <h3 className="text-sm font-semibold">Verifikasi Wajah</h3>
-            <div className="flex items-center gap-3 p-4 border rounded-lg bg-gray-50">
-              <span
-                className={`px-2 py-1 rounded-full text-xs font-medium ${
-                  mahasiswa.wajah_terdaftar
-                    ? "bg-green-100 text-green-700"
-                    : "bg-yellow-100 text-yellow-700"
-                }`}
-              >
-                {mahasiswa.wajah_terdaftar ? "Sudah Terdaftar" : "Belum Terdaftar"}
-              </span>
-              <p className="flex-1 text-xs text-muted-foreground">
-                Kalau peserta minta daftar ulang wajahnya (misal foto lama blur),
-                reset dulu di sini. Foto lama otomatis dihapus, dan peserta akan
-                diarahkan ke halaman "Daftarkan Wajah" lagi saat login berikutnya.
-              </p>
-              <Button
-                size="sm"
-                variant="outline"
-                className="text-red-600 border-red-200 hover:bg-red-50"
-                onClick={handleResetWajah}
-                disabled={resetting}
-              >
-                {resetting ? "Mereset..." : "Reset Wajah"}
-              </Button>
-            </div>
-          </div>
-
           <div className="flex justify-end mt-8">
             <Button
               className="gap-2 bg-abu hover:bg-abu/90"

@@ -51,6 +51,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/profile/update', [MahasiswaController::class, 'updateProfile']);
     Route::post('/profile/upload-berkas', [MahasiswaController::class, 'uploadBerkas']);
     Route::post('/tugas-akhir/upload', [MahasiswaController::class, 'uploadTugas']);
+    
 
     Route::get('/progres', [ProgresController::class, 'index']);
     Route::post('/progres/simpan', [ProgresController::class, 'store']);
@@ -101,6 +102,8 @@ Route::middleware('auth:sanctum')->group(function () {
         |--------------------------------------------------------------------------
         */
         Route::get('/absensi', [AdminAbsensiController::class, 'index']);
+        Route::put('/absensi/{id}', [AdminAbsensiController::class, 'update']);
+        Route::delete('/absensi/{id}', [AdminAbsensiController::class, 'destroy']); 
 
         /*
         |--------------------------------------------------------------------------
@@ -129,6 +132,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/mahasiswa/{id}/download/{jenis}', [AdminMahasiswaController::class, 'download']);
         Route::delete('/mahasiswa/{id}', [AdminMahasiswaController::class, 'destroy']);
         Route::put('/mahasiswa/{id}', [AdminMahasiswaController::class, 'update']);
+        Route::post('/mahasiswa/{id}/reset-wajah', [AdminMahasiswaController::class, 'resetWajah']);
 
         /*
         |--------------------------------------------------------------------------

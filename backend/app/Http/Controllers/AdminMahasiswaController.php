@@ -186,4 +186,23 @@ class AdminMahasiswaController extends Controller
             'data' => $mahasiswa
         ]);
     }
+    public function resetWajah($id)
+{
+    $mahasiswa = \App\Models\Mahasiswa::findOrFail($id);
+
+    try {
+        \Illuminate\Support\Facades\Http::delete(
+            "http://127.0.0.1:8001/face/hapus/{$mahasiswa->user_id}"
+        );
+    } catch (\Exception $e) {
+        \Illuminate\Support\Facades\Log::warning('Gagal hapus foto wajah di ai-service: '.$e->getMessage());
+    }
+
+    $mahasiswa->update(['wajah_terdaftar' => false]);
+
+    return response()->json([
+        'status' => 'success',
+        'message' => 'Wajah berhasil direset, peserta akan diminta daftar ulang saat login berikutnya.'
+    ]);
+}
 }

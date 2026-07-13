@@ -13,8 +13,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { ChevronRight, Loader2, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ChevronRight, Loader2, Search, Pencil, Trash2, Check, X } from "lucide-react";
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 
 const PER_PAGE = 10;
 
@@ -26,6 +28,8 @@ interface AbsensiItem {
   jam_masuk: string | null;
   jam_pulang: string | null;
   status: string;
+  mahasiswa_id: number;
+  wajah_terdaftar: boolean | number;
 }
 
 interface Props {
@@ -38,46 +42,164 @@ const TableAbsensi = ({ startDate, endDate }: Props) => {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [resettingId, setResettingId] = useState<number | null>(null);
 
-  // MENGAMBIL DATA ASLI SEMUA MAHASISWA DARI BACKEND LARAVEL
-  useEffect(() => {
-    const fetchRiwayatAbsen = async () => {
-      setLoading(true);
-      const token = localStorage.getItem("auth_token");
+  // 🔥 State buat mode edit inline per baris (jam masuk / jam pulang)
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editJamMasuk, setEditJamMasuk] = useState("");
+  const [editJamPulang, setEditJamPulang] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
-      const params = new URLSearchParams();
-      if (startDate && endDate) {
-        params.append("start_date", startDate);
-        params.append("end_date", endDate);
-      }
+  const fetchRiwayatAbsen = async () => {
+    setLoading(true);
+    const token = localStorage.getItem("auth_token");
 
-      try {
-        const response = await fetch(
-          `http://127.0.0.1:8000/api/admin/absensi?${params.toString()}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: "application/json",
-            },
-          }
-        );
+    const params = new URLSearchParams();
+    if (startDate && endDate) {
+      params.append("start_date", startDate);
+      params.append("end_date", endDate);
+    }
 
-        const result = await response.json();
-
-        if (response.ok && result.status === "success") {
-          setDataAbsen(result.data || []);
-        } else {
-          console.error("Gagal mengambil data:", result.message);
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/admin/absensi?${params.toString()}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+          },
         }
-      } catch (error) {
-        console.error("Error koneksi:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+      );
 
+      const result = await response.json();
+
+      if (response.ok && result.status === "success") {
+        setDataAbsen(result.data || []);
+      } else {
+        console.error("Gagal mengambil data:", result.message);
+      }
+    } catch (error) {
+      console.error("Error koneksi:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchRiwayatAbsen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startDate, endDate]);
+
+  const handleResetWajah = async (item: AbsensiItem) => {
+    if (!confirm(`Reset wajah ${item.nama}? Peserta ini harus daftar ulang wajahnya sebelum bisa absen lagi.`)) {
+      return;
+    }
+
+    setResettingId(item.mahasiswa_id);
+    const token = localStorage.getItem("auth_token");
+
+    try {
+      const res = await fetch(
+        `http://127.0.0.1:8000/api/admin/mahasiswa/${item.mahasiswa_id}/reset-wajah`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+          },
+        }
+      );
+
+      const result = await res.json();
+
+      if (res.ok) {
+        toast.success(result.message || "Wajah berhasil direset");
+        fetchRiwayatAbsen();
+      } else {
+        toast.error("Gagal mereset wajah");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan koneksi");
+    }
+
+    setResettingId(null);
+  };
+
+  // 🔥 Buka mode edit inline buat baris ini, isi awalnya sesuai data yang ada
+  const mulaiEdit = (item: AbsensiItem) => {
+    setEditingId(item.id);
+    setEditJamMasuk(item.jam_masuk || "");
+    setEditJamPulang(item.jam_pulang || "");
+  };
+
+  const batalEdit = () => {
+    setEditingId(null);
+    setEditJamMasuk("");
+    setEditJamPulang("");
+  };
+
+  const simpanEdit = async (id: number) => {
+    setSaving(true);
+    const token = localStorage.getItem("auth_token");
+
+    try {
+      const res = await fetch(`http://127.0.0.1:8000/api/admin/absensi/${id}`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          jam_masuk: editJamMasuk || null,
+          jam_pulang: editJamPulang || null,
+        }),
+      });
+
+      if (res.ok) {
+        toast.success("Data presensi berhasil diperbarui");
+        setEditingId(null);
+        fetchRiwayatAbsen();
+      } else {
+        toast.error("Gagal memperbarui data presensi");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan koneksi");
+    }
+
+    setSaving(false);
+  };
+
+  const hapusAbsen = async (item: AbsensiItem) => {
+    if (!confirm(`Hapus data presensi ${item.nama} tanggal ${item.tanggal}? Peserta bisa absen ulang setelah ini.`)) {
+      return;
+    }
+
+    setDeletingId(item.id);
+    const token = localStorage.getItem("auth_token");
+
+    try {
+      const res = await fetch(`http://127.0.0.1:8000/api/admin/absensi/${item.id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+      });
+
+      if (res.ok) {
+        toast.success("Data presensi berhasil dihapus");
+        fetchRiwayatAbsen();
+      } else {
+        toast.error("Gagal menghapus data presensi");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan koneksi");
+    }
+
+    setDeletingId(null);
+  };
 
   const filtered = dataAbsen.filter(
     (item) =>
@@ -131,31 +253,118 @@ const TableAbsensi = ({ startDate, endDate }: Props) => {
                 <TableHead>Jam Masuk</TableHead>
                 <TableHead>Jam Pulang</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Wajah</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
 
             <TableBody>
               {currentData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-6 text-gray-500">
+                  <TableCell colSpan={8} className="text-center py-6 text-gray-500">
                     Belum ada data absensi.
                   </TableCell>
                 </TableRow>
               ) : (
-                currentData.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>{item.tanggal || "-"}</TableCell>
-                    <TableCell>{item.nama || "-"}</TableCell>
-                    <TableCell>{item.divisi || "-"}</TableCell>
-                    <TableCell>{item.jam_masuk || "-"}</TableCell>
-                    <TableCell>{item.jam_pulang || "-"}</TableCell>
-                    <TableCell>
-                      <span className={`text-xs font-medium px-2 py-1 rounded ${statusBadge(item.status)}`}>
-                        {item.status || "Hadir"}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                ))
+                currentData.map((item) => {
+                  const isEditing = editingId === item.id;
+
+                  return (
+                    <TableRow key={item.id}>
+                      <TableCell>{item.tanggal || "-"}</TableCell>
+                      <TableCell>{item.nama || "-"}</TableCell>
+                      <TableCell>{item.divisi || "-"}</TableCell>
+
+                      <TableCell>
+                        {isEditing ? (
+                          <Input
+                            type="time"
+                            step="1"
+                            className="w-28 h-8 text-xs"
+                            value={editJamMasuk}
+                            onChange={(e) => setEditJamMasuk(e.target.value)}
+                          />
+                        ) : (
+                          item.jam_masuk || "-"
+                        )}
+                      </TableCell>
+
+                      <TableCell>
+                        {isEditing ? (
+                          <Input
+                            type="time"
+                            step="1"
+                            className="w-28 h-8 text-xs"
+                            value={editJamPulang}
+                            onChange={(e) => setEditJamPulang(e.target.value)}
+                          />
+                        ) : (
+                          item.jam_pulang || "-"
+                        )}
+                      </TableCell>
+
+                      <TableCell>
+                        <span className={`text-xs font-medium px-2 py-1 rounded ${statusBadge(item.status)}`}>
+                          {item.status || "Hadir"}
+                        </span>
+                      </TableCell>
+
+                      <TableCell>
+                        <span
+                          className={`text-xs font-medium px-2 py-1 rounded ${
+                            item.wajah_terdaftar
+                              ? "bg-green-100 text-green-700"
+                              : "bg-yellow-100 text-yellow-700"
+                          }`}
+                        >
+                          {item.wajah_terdaftar ? "Terdaftar" : "Belum"}
+                        </span>
+                      </TableCell>
+
+                      <TableCell className="text-right space-x-1 whitespace-nowrap">
+                        {isEditing ? (
+                          <>
+                            <Button
+                              size="sm"
+                              className="bg-green-600 hover:bg-green-700 text-white"
+                              disabled={saving}
+                              onClick={() => simpanEdit(item.id)}
+                            >
+                              <Check size={14} />
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={saving} onClick={batalEdit}>
+                              <X size={14} />
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button size="sm" variant="outline" onClick={() => mulaiEdit(item)}>
+                              <Pencil size={14} />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-red-600 border-red-200 hover:bg-red-50"
+                              disabled={deletingId === item.id}
+                              onClick={() => hapusAbsen(item)}
+                            >
+                              <Trash2 size={14} />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-red-600 border-red-200 hover:bg-red-50"
+                              disabled={resettingId === item.mahasiswa_id}
+                              onClick={() => handleResetWajah(item)}
+                            >
+                              {resettingId === item.mahasiswa_id ? "..." : "Reset Wajah"}
+                            </Button>
+                          </>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
