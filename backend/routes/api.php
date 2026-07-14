@@ -154,6 +154,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/kelompok', [AdminKelompokController::class, 'store']);
         Route::put('/kelompok/{id}', [AdminKelompokController::class, 'update']);
         Route::delete('/kelompok/{id}', [AdminKelompokController::class, 'destroy']);
+        Route::delete('/progres/{id}', [ProgresController::class, 'destroy']);
 
         /*
         |--------------------------------------------------------------------------

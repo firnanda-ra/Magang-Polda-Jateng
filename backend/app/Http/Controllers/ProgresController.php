@@ -86,7 +86,7 @@ class ProgresController extends Controller // Pastikan nama class-nya ProgresCon
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
-            'status' => 'required|in:Pending,On Progress,Done',
+            'status' => 'required|in:Pending,On Progress,Done,Ditolak',
         ]);
 
         $progres = ProgresMagang::findOrFail($id);
@@ -95,6 +95,24 @@ class ProgresController extends Controller // Pastikan nama class-nya ProgresCon
         return response()->json([
             'success' => true,
             'message' => 'Status progres berhasil diperbarui'
+        ]);
+    }
+
+    // 🔥 Admin bisa hapus laporan progres -- dipakai kalau ada laporan yang
+    // keliru/spam/duplikat, atau buat kebutuhan testing.
+    public function destroy($id)
+    {
+        $progres = ProgresMagang::findOrFail($id);
+
+        if ($progres->dokumentasi) {
+            Storage::delete('public/progres/' . $progres->dokumentasi);
+        }
+
+        $progres->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Laporan progres berhasil dihapus'
         ]);
     }
 }

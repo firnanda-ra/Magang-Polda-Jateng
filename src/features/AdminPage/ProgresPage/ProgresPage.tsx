@@ -9,7 +9,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, Trash2 } from "lucide-react";
 
 type ProgresItem = {
   id: number;
@@ -25,6 +26,7 @@ const ProgresPage = () => {
   const [data, setData] = useState<ProgresItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const fetchData = async () => {
     const token = localStorage.getItem("auth_token");
@@ -74,9 +76,39 @@ const ProgresPage = () => {
     setUpdatingId(null);
   };
 
+  // 🔥 Hapus laporan progres -- dipakai kalau ada laporan yang keliru,
+  // spam/duplikat, atau buat kebutuhan testing.
+  const handleHapus = async (item: ProgresItem) => {
+    if (!confirm(`Hapus laporan progres "${item.kegiatan}" dari ${item.nama}?`)) {
+      return;
+    }
+
+    setDeletingId(item.id);
+    const token = localStorage.getItem("auth_token");
+
+    try {
+      const res = await fetch(`http://127.0.0.1:8000/api/admin/progres/${item.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      });
+
+      if (res.ok) {
+        toast.success("Laporan progres berhasil dihapus");
+        setData((prev) => prev.filter((p) => p.id !== item.id));
+      } else {
+        toast.error("Gagal menghapus laporan progres");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan koneksi");
+    }
+
+    setDeletingId(null);
+  };
+
   const badgeClass = (status: string) => {
     if (status === "Done") return "bg-green-100 text-green-700";
     if (status === "On Progress") return "bg-blue-100 text-blue-700";
+    if (status === "Ditolak") return "bg-red-100 text-red-700";
     return "bg-yellow-100 text-yellow-700";
   };
 
@@ -86,7 +118,7 @@ const ProgresPage = () => {
         <h1 className="text-3xl font-bold">Progres Magang</h1>
         <p className="text-sm text-gray-500">
           Tinjau laporan harian yang dikirim mahasiswa, lalu ubah status jadi
-          "On Progress" atau "Done" sesuai penilaian kamu.
+          "On Progress", "Done", atau "Ditolak" sesuai penilaian kamu.
         </p>
       </div>
 
@@ -134,7 +166,7 @@ const ProgresPage = () => {
                   <TableCell>
                     <Badge className={badgeClass(item.status)}>{item.status}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right space-x-2 whitespace-nowrap">
                     <select
                       className="text-xs border rounded px-2 py-1"
                       value={item.status}
@@ -144,7 +176,17 @@ const ProgresPage = () => {
                       <option value="Pending">Pending</option>
                       <option value="On Progress">On Progress</option>
                       <option value="Done">Done</option>
+                      <option value="Ditolak">Ditolak</option>
                     </select>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-red-600 border-red-200 hover:bg-red-50"
+                      disabled={deletingId === item.id}
+                      onClick={() => handleHapus(item)}
+                    >
+                      <Trash2 size={14} />
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}

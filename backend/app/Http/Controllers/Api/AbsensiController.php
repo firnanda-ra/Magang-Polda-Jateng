@@ -16,8 +16,8 @@ class AbsensiController extends Controller
     // sebenarnya berlaku di Polda Jateng. Sebelumnya gak ada batasan jam
     // sama sekali, jadi bisa absen jam berapa aja (termasuk tengah malam).
     private const JAM_MASUK_MULAI   = '06:00:00';
-    private const JAM_MASUK_SELESAI = '13:00:00';
-    private const JAM_PULANG_MULAI  = '12:00:00';
+    private const JAM_MASUK_SELESAI = '10:00:00';
+    private const JAM_PULANG_MULAI  = '15:00:00';
     private const JAM_PULANG_SELESAI= '20:00:00';
 
     /**
