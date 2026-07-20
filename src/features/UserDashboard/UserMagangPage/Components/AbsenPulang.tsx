@@ -35,7 +35,9 @@ const AbsenPulang = ({ onSuccess, onBack }: Props) => {
       canvas.width = videoRef.current.videoWidth;
       canvas.height = videoRef.current.videoHeight;
       const ctx = canvas.getContext('2d');
-      if (ctx) ctx.drawImage(videoRef.current, 0, 0);
+      if (ctx) {
+        ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+      }
       const imageBase64 = canvas.toDataURL('image/jpeg');
 
       // 🔥 1. AMBIL TOKEN DARI LOCALSTORAGE
@@ -59,14 +61,18 @@ const AbsenPulang = ({ onSuccess, onBack }: Props) => {
 
       const result = await response.json();
 
-      if (response.ok && result.success) {
+      // Cek ketat: status HTTP DAN flag success dari Laravel.
+      // result.success === true, bukan truthy, biar nilai aneh
+      // seperti string "false" tidak ikut dianggap sukses.
+      if (response.ok && result.success === true) {
         alert("✅ ABSEN PULANG BERHASIL! Hati-hati di jalan.");
         onSuccess();
       } else {
         alert("❌ ABSEN GAGAL: " + (result.message || "Wajah tidak dikenali"));
       }
     } catch (error) {
-      alert("⚠️ Server Error. Pastikan AI Python Aktif.");
+      console.error(error);
+      alert("⚠️ Gagal terhubung ke server. Pastikan Laravel & AI Python jalan!");
     } finally {
       setLoading(false);
     }
@@ -81,7 +87,7 @@ const AbsenPulang = ({ onSuccess, onBack }: Props) => {
       <div className="flex justify-center gap-3">
         <Button className="text-white bg-orange-500 hover:bg-orange-600" disabled={loading} onClick={handleCaptureAndVerify}>
           {loading ? <Loader2 className="mr-2 animate-spin" size={16} /> : <Camera className="mr-2" size={16} />}
-          Ambil Foto Pulang
+          {loading ? "Memverifikasi wajah..." : "Ambil Foto Pulang"}
         </Button>
         <Button variant="outline" onClick={onBack} disabled={loading}>Kembali</Button>
       </div>

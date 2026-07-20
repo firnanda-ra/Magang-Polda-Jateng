@@ -70,8 +70,10 @@ const AbsenMasuk = ({ onSuccess, onBack }: Props) => {
 
       const result = await response.json();
 
-      if (response.ok) {
-        // Asumsi API mengembalikan status sukses tanpa properti .success
+      // Wajib cek dua-duanya: status HTTP DAN flag success dari Laravel.
+      // Sebelumnya cuma cek response.ok, jadi respons apapun yang
+      // status 200 dianggap sukses walaupun isinya penolakan.
+      if (response.ok && result.success === true) {
         alert("✅ ABSEN MASUK BERHASIL! Wajah Cocok.");
         onSuccess();
       } else {

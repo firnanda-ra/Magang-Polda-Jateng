@@ -141,7 +141,7 @@ const Absensi = () => {
         <p className="text-sm text-blue-800">
           <strong>Info Sistem:</strong> Absensi menggunakan verifikasi Face Recognition. Data jam masuk dan jam pulang yang telah terekam akan dikunci otomatis oleh sistem dan tidak dapat diubah secara manual.
           <br />
-          <strong>Jam Absen Masuk:</strong> 06:00 - 10:00 WIB &nbsp;|&nbsp; <strong>Jam Absen Pulang:</strong> 15:00 - 20:00 WIB.
+          <strong>Jam Absen Masuk:</strong> 06:00 - 10:00 WIB &nbsp;|&nbsp; <strong>Jam Absen Pulang:</strong> 15:00 - 19:00 WIB.
         </p>
       </div>
 
