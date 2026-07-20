@@ -10,14 +10,14 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use App\Models\Mahasiswa;
+use App\Models\PengaturanAbsensi;
 
 class AbsensiController extends Controller
 {
-    // Batas jam absen
-    private const JAM_MASUK_MULAI    = '06:00:00';
-    private const JAM_MASUK_SELESAI  = '10:00:00';
-    private const JAM_PULANG_MULAI   = '15:00:00';
-    private const JAM_PULANG_SELESAI = '19:00:00';
+    // Batas jam absen TIDAK lagi ditulis di sini.
+    // Sekarang diambil dari tabel `pengaturan_absensi` yang bisa
+    // diubah admin lewat menu Pengaturan Absensi.
+    // Lihat App\Models\PengaturanAbsensi.
 
     /**
      * Alamat service AI (FastAPI). Taruh di .env:
@@ -119,6 +119,9 @@ class AbsensiController extends Controller
             $hariIni  = Carbon::today()->toDateString();
             $sekarang = Carbon::now()->toTimeString();
 
+            // Jam operasional dibaca dari pengaturan admin
+            $jam = PengaturanAbsensi::ambil();
+
             $absenHariIni = DB::table('absensi')
                 ->where('user_id', $user->id)
                 ->where('tanggal', $hariIni)
@@ -126,12 +129,12 @@ class AbsensiController extends Controller
 
             if (!$absenHariIni) {
 
-                if ($sekarang < self::JAM_MASUK_MULAI || $sekarang > self::JAM_MASUK_SELESAI) {
+                if ($sekarang < $jam['jam_masuk_mulai'] || $sekarang > $jam['jam_masuk_selesai']) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Absen masuk hanya bisa dilakukan pukul '
-                            . substr(self::JAM_MASUK_MULAI, 0, 5) . ' - '
-                            . substr(self::JAM_MASUK_SELESAI, 0, 5) . ' WIB.'
+                            . substr($jam['jam_masuk_mulai'], 0, 5) . ' - '
+                            . substr($jam['jam_masuk_selesai'], 0, 5) . ' WIB.'
                     ], 400);
                 }
 
@@ -148,12 +151,12 @@ class AbsensiController extends Controller
 
             } else if (null === $absenHariIni->jam_pulang) {
 
-                if ($sekarang < self::JAM_PULANG_MULAI || $sekarang > self::JAM_PULANG_SELESAI) {
+                if ($sekarang < $jam['jam_pulang_mulai'] || $sekarang > $jam['jam_pulang_selesai']) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Absen pulang hanya bisa dilakukan pukul '
-                            . substr(self::JAM_PULANG_MULAI, 0, 5) . ' - '
-                            . substr(self::JAM_PULANG_SELESAI, 0, 5) . ' WIB.'
+                            . substr($jam['jam_pulang_mulai'], 0, 5) . ' - '
+                            . substr($jam['jam_pulang_selesai'], 0, 5) . ' WIB.'
                     ], 400);
                 }
 
@@ -199,9 +202,19 @@ class AbsensiController extends Controller
             ->where('tanggal', Carbon::today()->toDateString())
             ->first();
 
+        $jam = PengaturanAbsensi::ambil();
+
         return response()->json([
             'success' => true,
-            'data'    => $absen
+            'data'    => $absen,
+            // dikirim juga supaya halaman mahasiswa bisa menampilkan
+            // jadwal yang berlaku tanpa perlu hardcode di React
+            'jadwal'  => [
+                'jam_masuk_mulai'    => substr($jam['jam_masuk_mulai'], 0, 5),
+                'jam_masuk_selesai'  => substr($jam['jam_masuk_selesai'], 0, 5),
+                'jam_pulang_mulai'   => substr($jam['jam_pulang_mulai'], 0, 5),
+                'jam_pulang_selesai' => substr($jam['jam_pulang_selesai'], 0, 5),
+            ],
         ]);
     }
 

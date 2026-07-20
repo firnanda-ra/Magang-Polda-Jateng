@@ -15,6 +15,13 @@ import AbsenPulang from "./AbsenPulang";
 
 type AbsensiView = "table" | "masuk" | "pulang";
 
+interface JadwalAbsensi {
+  jam_masuk_mulai: string;
+  jam_masuk_selesai: string;
+  jam_pulang_mulai: string;
+  jam_pulang_selesai: string;
+}
+
 const Absensi = () => {
   const navigate = useNavigate();
   const [view, setView] = useState<AbsensiView>("table");
@@ -22,6 +29,11 @@ const Absensi = () => {
 
   const [jamMasuk, setJamMasuk] = useState<string | null>(null);
   const [jamPulang, setJamPulang] = useState<string | null>(null);
+
+  // Jadwal absensi diambil dari server (tabel pengaturan_absensi yang
+  // diatur admin), BUKAN diketik manual di sini. Kalau ditulis manual,
+  // teksnya tidak ikut berubah saat admin mengganti jam.
+  const [jadwal, setJadwal] = useState<JadwalAbsensi | null>(null);
 
   const [riwayatData, setRiwayatData] = useState<any[]>([]);
   const [loadingRiwayat, setLoadingRiwayat] = useState(false);
@@ -61,9 +73,18 @@ const Absensi = () => {
         headers: { "Authorization": `Bearer ${token}`, "Accept": "application/json" }
       });
       const result = await response.json();
-      if (response.ok && result.data) {
-        if (result.data.jam_masuk) setJamMasuk(result.data.jam_masuk.substring(0, 5));
-        if (result.data.jam_pulang) setJamPulang(result.data.jam_pulang.substring(0, 5));
+
+      if (response.ok) {
+        // Jadwal dibaca di LUAR pengecekan result.data.
+        // result.data bernilai null kalau user belum absen hari ini,
+        // jadi kalau ditaruh di dalam blok bawah, banner jamnya tidak
+        // akan pernah tampil untuk user yang belum absen.
+        if (result.jadwal) setJadwal(result.jadwal);
+
+        if (result.data) {
+          if (result.data.jam_masuk) setJamMasuk(result.data.jam_masuk.substring(0, 5));
+          if (result.data.jam_pulang) setJamPulang(result.data.jam_pulang.substring(0, 5));
+        }
       }
     } catch (error) {
       console.error("Gagal mengambil data absen:", error);
@@ -141,7 +162,15 @@ const Absensi = () => {
         <p className="text-sm text-blue-800">
           <strong>Info Sistem:</strong> Absensi menggunakan verifikasi Face Recognition. Data jam masuk dan jam pulang yang telah terekam akan dikunci otomatis oleh sistem dan tidak dapat diubah secara manual.
           <br />
-          <strong>Jam Absen Masuk:</strong> 06:00 - 10:00 WIB &nbsp;|&nbsp; <strong>Jam Absen Pulang:</strong> 15:00 - 19:00 WIB.
+          {jadwal ? (
+            <>
+              <strong>Jam Absen Masuk:</strong> {jadwal.jam_masuk_mulai} - {jadwal.jam_masuk_selesai} WIB
+              &nbsp;|&nbsp;
+              <strong>Jam Absen Pulang:</strong> {jadwal.jam_pulang_mulai} - {jadwal.jam_pulang_selesai} WIB.
+            </>
+          ) : (
+            <span className="italic text-blue-500">Memuat jadwal absensi...</span>
+          )}
         </p>
       </div>
 

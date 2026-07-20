@@ -20,6 +20,7 @@ import Progres from "@/pages/Admin/Progres/Progres";
 
 import Absensi from "@/pages/Admin/Absensi/Absensi";
 import DetailAbsensiPage from "@/pages/Admin/Absensi/DetailAbsensi";
+import PengaturanAbsensi from "@/pages/Admin/Pengaturan/PengaturanAbsensi";
 
 import Notifikasi from "@/pages/Admin/Notifikasi/Notifikasi";
 import KelolaAdmin from "@/pages/Admin/KelolaAdmin/KelolaAdmin";
@@ -57,6 +58,9 @@ const AdminRoutes = () => {
         {/* Absensi */}
         <Route path="absensi" element={<Absensi />} />
         <Route path="absensi/:id" element={<DetailAbsensiPage />} />
+
+        {/* Pengaturan */}
+        <Route path="pengaturan/absensi" element={<PengaturanAbsensi />} />
 
         {/* Notifikasi */}
         <Route path="notifikasi" element={<Notifikasi />} />

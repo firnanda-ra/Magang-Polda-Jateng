@@ -14,6 +14,7 @@ import {
   Award,
   Building,
   ShieldPlus,
+  Settings,
 } from "lucide-react";
 import logo from "@/assets/img/logo.png";
 import { useEffect, useState } from "react";
@@ -134,7 +135,12 @@ const Sidebar = () => {
           <ShieldPlus size={18} />
           Kelola Admin
         </NavLink>
-      </nav>
+
+      <NavLink to="/admin/pengaturan/absensi" className={navClass}>
+          <Settings size={18} />
+          Pengaturan Absensi
+        </NavLink>
+        </nav>
 
       <div className="px-3 mt-6">
         <button

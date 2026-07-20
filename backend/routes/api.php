@@ -17,6 +17,7 @@ use App\Http\Controllers\AdminLaporanController;
 use App\Http\Controllers\KuotaController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdminAbsensiController;
+use App\Http\Controllers\AdminPengaturanAbsensiController;
 
 // Authentication
 Route::post('/register', [AuthController::class, 'register']);
@@ -104,6 +105,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/absensi', [AdminAbsensiController::class, 'index']);
         Route::put('/absensi/{id}', [AdminAbsensiController::class, 'update']);
         Route::delete('/absensi/{id}', [AdminAbsensiController::class, 'destroy']); 
+
+        /*
+        |--------------------------------------------------------------------------
+        | PENGATURAN JAM ABSENSI
+        |--------------------------------------------------------------------------
+        */
+        Route::get('/pengaturan-absensi', [AdminPengaturanAbsensiController::class, 'index']);
+        Route::put('/pengaturan-absensi', [AdminPengaturanAbsensiController::class, 'update']);
+        Route::post('/pengaturan-absensi/reset', [AdminPengaturanAbsensiController::class, 'reset']);
 
         /*
         |--------------------------------------------------------------------------
